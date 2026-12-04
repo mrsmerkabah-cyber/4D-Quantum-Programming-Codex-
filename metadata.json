@@ -1,0 +1,6 @@
+{
+  "name": "Metatron Hypercube",
+  "description": "The 36-qubit alphanumeric codex: characters as 6x6 spatial addresses, superposed with Morse pulse vectors, folded into a 4D computational tesseract.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
