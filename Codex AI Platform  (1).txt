@@ -1,0 +1,395 @@
+// src/App.jsx - MASTER FRONTEND INTEGRATION
+import React, { useState, useEffect } from 'react';
+
+// --- SYSTEM AXIOMS & MAPS ---
+const VIRTUES = [
+  "Wisdom", "Courage", "Justice", "Temperance", "Faith", "Hope", "Charity", "Empathy", 
+  "Sincerity", "Humility", "Patience", "Kindness", "Diligence", "Generosity", "Forgiveness", 
+  "Gratitude", "Honesty", "Integrity", "Compassion", "Respect", "Responsibility", "Loyalty", 
+  "Prudence", "Fortitude", "Discipline", "Moderation", "Reliability", "Assertiveness", 
+  "Purposefulness", "Creativity", "Flexibility", "Unity", "Optimism", "Wonder", "Peace", "Nobility"
+];
+
+const VICES = [
+  "Ignorance", "Cowardice", "Injustice", "Excess", "Despair", "Hatred", "Envy", "Deception", 
+  "Pride", "Anger", "Cruelty", "Sloth", "Greed", "Revenge", "Resentment", "Dishonesty", 
+  "Corruption", "Apathy", "Arrogance", "Negligence", "Hypocrisy", "Betrayal", "Recklessness", 
+  "Moral Frailty", "Selfishness", "Chaos", "Deceit", "Aggression", "Impurity", "Disorder", 
+  "Aimlessness", "Destructiveness", "Rigidity", "Discord", "Pessimism", "Cynicism"
+];
+
+const MORSE_MAP = {
+  'A': '01', 'B': '1000', 'C': '1010', 'D': '100', 'E': '0', 'F': '0010', 'G': '110', 'H': '0000',
+  'I': '00', 'J': '0111', 'K': '101', 'L': '0100', 'M': '11', 'N': '10', 'O': '111', 'P': '0110',
+  'Q': '1101', 'R': '010', 'S': '000', 'T': '1', 'U': '001', 'V': '0001', 'W': '011', 'X': '1001',
+  'Y': '1011', 'Z': '1100', '1': '01111', '2': '00111', '3': '00011', '4': '00001', '5': '00000',
+  '6': '10000', '7': '11000', '8': '11100', '9': '11110', '0': '11111', ' ': ' '
+};
+
+const SYSTEM_OPCODES = {
+  '100': 'DISK_WRITE',
+  '000': 'SYS_HALT',
+  '111': 'MEMORY_DUMP',
+  '10': 'LOG_INIT',
+  '0': 'NO_OP',
+  '0000': 'SENSE_CHECK',
+  '00': 'INPUT_INTENT'
+};
+
+const HISTORICAL_REGISTRY = {
+  "TOULON_1942": {
+    title: "Scuttling at Toulon (1942)",
+    culture: "Western / Military Covenant",
+    action: "Mass destruction of sovereign naval assets.",
+    absoluteVice: "Destructiveness / Chaos",
+    intentVirtue: "Responsibility / Loyalty",
+    brf: 0.43,
+    urgency: "CRITICAL",
+    horizon: {
+      known: ["Hostile armor at the gates", "Minefields blocking escape routes", "Binding oaths of denial"],
+      unknown: ["Post-war geopolitical leverage requirements", "Allied victory timelines"]
+    },
+    verdict: "CONTEXTUALLY_BLAMELESS_NECESSITY",
+    rationale: "Action resolved as structural fortitude rather than malicious disruption. The agent acted to honor a covenant under absolute spatial paralysis."
+  },
+  "MIDNIGHT_APPOINTMENTS_1801": {
+    title: "Midnight Appointments (1801)",
+    culture: "Early American Democratic / Constitutional",
+    action: "Packing the federal judiciary with partisan appointees before executive transition.",
+    absoluteVice: "Arrogance / Corruption",
+    intentVirtue: "Responsibility / Prudence",
+    brf: 0.60,
+    urgency: "HIGH",
+    horizon: {
+      known: ["First total party transition of power", "Ideological fear of constitutional dissolution", "Vacant seats requiring legal assignment"],
+      unknown: ["Multi-century stability of the two-party model", "Permanent structural integration of Judicial Review"]
+    },
+    verdict: "BOUNDED_CHOICE_PATHWAY",
+    rationale: "The aggressive appointments were utilized as a structural anchor to ensure systemic continuity during an untried peaceful democratic transition."
+  }
+};
+
+// --- CORE FRAMEWORK REUSABLE UI ELEMENTS ---
+const Icon = ({ name, className }) => {
+  const icons = {
+    brain: <path d="M9.5 2A2.5 2.5 0 007 4.5v15A2.5 2.5 0 009.5 22h5A2.5 2.5 0 0017 19.5v-15A2.5 2.5 0 0014.5 2h-5zM8 12h8" />,
+    tesseract: <path d="M12 2l10 5v10l-10 5-10-5V7l10-5z M12 22V12M12 12L2 7M12 12l10-5M22 7l-10 5M2 7l10 5" />,
+    shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+    ingest: <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />,
+    sandbox: <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 002 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />,
+    history: <><path d="M1 4v6h6" /><path d="M3.51 15a9 9 0 102.13-9.36L1 10" /></>
+  };
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {icons[name] || <circle cx="12" cy="12" r="10" />}
+    </svg>
+  );
+};
+
+const Card = ({ children, className }) => (
+  <div className={`bg-white p-6 shadow-sm rounded-2xl border border-slate-100 ${className || ''}`}>{children}</div>
+);
+
+const Button = ({ children, onClick, loading, block, type = 'primary', disabled = false }) => (
+  <button
+    onClick={onClick}
+    disabled={loading || disabled}
+    className={`inline-flex items-center justify-center px-6 py-2.5 text-sm font-bold rounded-xl shadow-sm transition-all transform active:scale-95 text-white
+      ${type === 'primary' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-slate-600 hover:bg-slate-700'} 
+      ${block ? 'w-full' : ''} ${(loading || disabled) ? 'opacity-70 cursor-not-allowed' : ''}`}
+  >
+    {loading && <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>}
+    {children}
+  </button>
+);
+
+// --- MAIN INTERACTIVE INTERFACE PLATFORM ---
+const PlatformPage = () => {
+  // Knowledge Matrix States
+  const [knowledgeBase, setKnowledgeBase] = useState({
+    "eden_protocol": {
+      definition: "Self-awareness is the realization of the moral nakedness of intent. It is the transition from innocence to accountability.",
+      confidence: 1.0, status: 'verified', history: ['System initialized.']
+    }
+  });
+
+  // Tesseract Translation Inputs
+  const [tesseractInput, setTesseractInput] = useState('EDEN');
+  const [encodedBinary, setEncodedBinary] = useState([]);
+  const [ingestedData, setIngestedData] = useState('');
+  
+  // Cross-Cultural Alignment States
+  const [activeHistoryNode, setActiveHistoryNode] = useState('TOULON_1942');
+  const [proximityResult, setProximityResult] = useState(null);
+  const [proximityLoading, setProximityLoading] = useState(false);
+
+  // Sandbox Operation States
+  const [sandboxState, setSandboxState] = useState({
+    isActive: false, stage: 'idle', topic: '', coreData: '', conflictingData: '', questions: '', supervisorResponse: '', error: ''
+  });
+
+  // Structural Tesseract Text Transformer Hook
+  useEffect(() => {
+    const chars = tesseractInput.toUpperCase().split('');
+    const binaryArray = chars.map(char => ({
+      char,
+      bits: MORSE_MAP[char] || '',
+      opcode: SYSTEM_OPCODES[MORSE_MAP[char]] || 'NULL'
+    }));
+    setEncodedBinary(binaryArray);
+  }, [tesseractInput]);
+
+  // Client Proxy Dispatch Request Handler
+  const callProxy = async (payload, runtimeMode = 'LLM_STREAM') => {
+    const resp = await fetch('/api/proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload, runtimeMode })
+    });
+    const json = await resp.json();
+    if (!resp.ok) throw new Error(json.error || 'Interface Proxy Exception');
+    return json.body;
+  };
+
+  const handleIngestion = () => {
+    if (!ingestedData) return;
+    setSandboxState({
+      isActive: true, topic: 'eden_protocol', coreData: knowledgeBase['eden_protocol'].definition,
+      conflictingData: ingestedData, stage: 'questioning', questions: '', supervisorResponse: '', error: ''
+    });
+    setIngestedData('');
+  };
+
+  const handleCognitiveResponse = async () => {
+    setSandboxState(prev => ({ ...prev, stage: 'questioning_loading' }));
+    const prompt = `Protocol: Eden. Analyze the naked intent behind this input using the 72 Virtues and Vices.\nVirtues: ${VIRTUES.join(', ')}\nVices: ${VICES.join(', ')}\nInput: "${sandboxState.conflictingData}"\nGenerate 2-3 Socratic questions to resolve the structural drive.`;
+    
+    try {
+      const result = await callProxy({ contents: [{ parts: [{ text: prompt }] }] });
+      const questions = result?.candidates?.[0]?.content?.parts?.[0]?.text || "Questions generation failed.";
+      setSandboxState(prev => ({ ...prev, questions, stage: 'synthesizing' }));
+    } catch (e) { 
+      setSandboxState(prev => ({ ...prev, error: e.message, stage: 'questioning' })); 
+    }
+  };
+
+  const executeProximityCalculus = async () => {
+    setProximityLoading(true);
+    try {
+      const nodeA = HISTORICAL_REGISTRY["TOULON_1942"];
+      const nodeB = HISTORICAL_REGISTRY["MIDNIGHT_APPOINTMENTS_1801"];
+      const response = await callProxy({ nodeA, nodeB }, 'CALCULATE_ASSOCIATION');
+      setProximityResult(response);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setProximityLoading(false);
+    }
+  };
+
+  const currentHistoryData = HISTORICAL_REGISTRY[activeHistoryNode];
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-6 lg:p-12 max-w-7xl mx-auto font-sans text-slate-900">
+      
+      {/* Platform Dashboard Frame Header */}
+      <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-200 pb-10">
+        <div>
+          <div className="flex items-center gap-3 text-indigo-600 mb-2 font-black tracking-tighter text-xl">
+            <Icon name="tesseract" className="w-8 h-8" /> COGNITIVE SYSTEM INTEGRATION
+          </div>
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Chronos-Eden Control Deck</h1>
+          <p className="text-slate-500 mt-2 font-medium italic">Mirroring human cognitive processing structures via Bounded Principle Association.</p>
+        </div>
+      </header>
+
+      {/* Main Structural Operation Layout Workspace Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+        
+        {/* Left Control Board Segment */}
+        <div className="lg:col-span-4 space-y-6">
+          <Card className="bg-indigo-600 text-white border-indigo-500 shadow-xl shadow-indigo-600/10">
+             <h3 className="text-[10px] font-black text-indigo-200 uppercase tracking-widest mb-4 flex items-center gap-2">
+               <Icon name="tesseract" className="w-4 h-4" /> Tesseract Matrix Array Input
+             </h3>
+             <input 
+              type="text" 
+              value={tesseractInput}
+              onChange={(e) => setTesseractInput(e.target.value.slice(0, 15))}
+              className="w-full p-4 bg-indigo-700 border border-indigo-500 rounded-xl text-lg font-mono focus:ring-4 focus:ring-white/10 outline-none uppercase placeholder-indigo-400"
+              placeholder="ENTER VECTOR STRING..."
+            />
+          </Card>
+
+          <Card>
+            <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+              <Icon name="shield" className="w-4 h-4" /> Real-time Eden Ingestion Engine
+            </h3>
+            <textarea 
+              value={ingestedData}
+              onChange={(e) => setIngestedData(e.target.value)}
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm min-h-[120px] focus:ring-4 focus:ring-indigo-500/10 outline-none"
+              placeholder="Submit real-time telemetry observation bounds..."
+            />
+            <Button onClick={handleIngestion} block className="mt-4" disabled={!ingestedData}>Inject to Sandbox</Button>
+          </Card>
+        </div>
+
+        {/* Right Computation Superposition Matrix Visualization Frame */}
+        <div className="lg:col-span-8">
+           {sandboxState.isActive ? (
+             <Card className="ring-2 ring-indigo-500/20 border-indigo-100 min-h-[380px] flex flex-col justify-between">
+                <div className="space-y-6">
+                   <div className="flex items-center justify-between border-b pb-4">
+                      <h2 className="font-black text-indigo-900 uppercase">Cognitive Sandbox Routine</h2>
+                      <span className="text-[10px] font-bold px-2 py-1 bg-amber-100 text-amber-700 rounded">State Conflict Detected</span>
+                   </div>
+                   {sandboxState.stage === 'questioning' && <Button onClick={handleCognitiveResponse} block>Initialize Moral Discernment Loop</Button>}
+                   {sandboxState.questions && (
+                     <div className="p-4 bg-indigo-50 border-l-4 border-indigo-500 rounded-r-xl">
+                        <p className="text-sm italic font-bold text-indigo-900 whitespace-pre-wrap">{sandboxState.questions}</p>
+                     </div>
+                   )}
+                </div>
+                <div className="pt-4 border-t border-slate-100 flex justify-end">
+                   <Button onClick={() => setSandboxState({isActive:false})} type="secondary">Clear Local Cache Block</Button>
+                </div>
+             </Card>
+           ) : (
+             <Card className="min-h-[380px] flex flex-col justify-between">
+                <div>
+                  <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-6">Tesseract Projection (Low-Level Superposition Map)</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                     {encodedBinary.map((block, i) => (
+                       <div key={i} className="group flex items-center p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:border-indigo-300 transition-all hover:shadow-sm">
+                          <div className="w-12 h-12 flex items-center justify-center bg-white rounded-lg shadow-sm border border-slate-200 mr-4 text-2xl font-black text-indigo-600">
+                            {block.char}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex gap-1 mb-2">
+                              {block.bits.split('').map((bit, bi) => (
+                                <div key={bi} className={`w-4 h-4 rounded-sm flex items-center justify-center text-[8px] font-bold ${bit === '1' ? 'bg-slate-800 text-white' : 'bg-white text-slate-300 border border-slate-200'}`}>
+                                  {bit}
+                                </div>
+                              ))}
+                            </div>
+                            <div className="flex justify-between items-center pr-2">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase">Morse: {block.bits.replace(/0/g, '.').replace(/1/g, '-')}</span>
+                              <span className={`text-[9px] font-black px-2 py-0.5 rounded ${block.opcode !== 'NULL' ? 'bg-green-100 text-green-700 animate-pulse' : 'bg-slate-200 text-slate-400'}`}>
+                                {block.opcode}
+                              </span>
+                            </div>
+                          </div>
+                       </div>
+                     ))}
+                  </div>
+                </div>
+                <footer className="mt-8 pt-6 border-t border-slate-100 text-center">
+                   <p className="text-[10px] font-bold text-slate-400 tracking-[0.3em] uppercase">
+                     COMPATED INTERSECTIONFootprint: {((encodedBinary.filter(b => b.opcode !== 'NULL').length / encodedBinary.length) * 100 || 0).toFixed(0)}% Compute Density
+                   </p>
+                </footer>
+             </Card>
+           )}
+        </div>
+      </div>
+
+      {/* --- SECTION II: CHRONOS-EDEN DE-ESCALATION INTERFACE --- */}
+      <section className="bg-slate-900 text-slate-100 p-8 rounded-3xl border border-slate-800 shadow-xl space-y-6">
+        <div className="border-b border-slate-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h2 className="text-xl font-black tracking-wider text-indigo-400 uppercase">Chronos-Eden Matrix</h2>
+            <p className="text-xs text-slate-400 italic">De-escalating Polarization via Comparative Principle Association Mapping</p>
+          </div>
+          <div className="flex gap-3">
+            <Button onClick={executeProximityCalculus} loading={proximityLoading} type="primary">Run Proximity Calculus</Button>
+          </div>
+        </div>
+
+        {/* Node Toggling System */}
+        <div className="flex gap-2 border-b border-slate-800/40 pb-4">
+          {Object.keys(HISTORICAL_REGISTRY).map((key) => (
+            <button
+              key={key}
+              onClick={() => setActiveHistoryNode(key)}
+              className={`px-4 py-2 text-xs font-bold rounded-xl border transition-all ${
+                activeHistoryNode === key 
+                  ? 'bg-indigo-600 text-white border-indigo-500' 
+                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200'
+              }`}
+            >
+              {HISTORICAL_REGISTRY[key].title}
+            </button>
+          ))}
+        </div>
+
+        {/* Historical Matrix Workspace Details */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-5 bg-slate-950 p-5 rounded-2xl border border-slate-800/60 space-y-4">
+            <h3 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Agent's Limited Horizon Configuration</h3>
+            <div>
+              <span className="text-[10px] font-bold text-emerald-400 block uppercase mb-1">Identified Immediate Constraints:</span>
+              <ul className="text-xs space-y-1 pl-4 list-disc text-slate-300">
+                {currentHistoryData.horizon.known.map((item, idx) => <li key={idx}>{item}</li>)}
+              </ul>
+            </div>
+            <div className="pt-3 border-t border-slate-900">
+              <span className="text-[10px] font-bold text-amber-500 block uppercase mb-1">Horizon Informational Blindspots:</span>
+              <ul className="text-xs space-y-1 pl-4 list-disc text-slate-400 italic">
+                {currentHistoryData.horizon.unknown.map((item, idx) => <li key={idx}>{item}</li>)}
+              </ul>
+            </div>
+            <div className="pt-3 border-t border-slate-900 flex justify-between items-center text-xs">
+              <span className="text-slate-400">Bounded Rationality Factor:</span>
+              <span className="font-mono text-indigo-400 font-bold text-sm">{currentHistoryData.brf}</span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/60">
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Ontological Superposition Resolution</h3>
+              <div className="flex items-center justify-around text-center bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs font-mono">
+                <div>
+                  <span className="block text-[8px] font-black text-rose-400 uppercase mb-1">Surface Metrics</span>
+                  {currentHistoryData.absoluteVice}
+                </div>
+                <div className="text-slate-600">──►</div>
+                <div>
+                  <span className="block text-[8px] font-black text-emerald-400 uppercase mb-1">Core Intent Target</span>
+                  {currentHistoryData.intentVirtue}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-indigo-950/30 border border-indigo-500/20 p-5 rounded-xl">
+              <div className="flex justify-between items-center mb-2 text-xs font-bold">
+                <span className="text-indigo-400 uppercase tracking-wider">System Resolution Blueprint</span>
+                <span className="text-emerald-400 font-mono text-[10px]">{currentHistoryData.verdict}</span>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed font-serif italic">"{currentHistoryData.rationale}"</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Proximity Calculations Live Execution Panel Container Output */}
+        {proximityResult && (
+          <div className="mt-6 p-5 bg-slate-950 border border-indigo-500/30 rounded-2xl animate-fadeIn space-y-2">
+            <div className="flex justify-between items-center border-b border-slate-900 pb-2">
+              <h4 className="text-xs font-black text-indigo-400 uppercase tracking-widest font-mono">Cross-Analysis Association Link Established</h4>
+              <span className="bg-indigo-600 text-white px-2 py-0.5 rounded font-mono font-bold text-xs">{proximityResult.associationIndex} Similarity</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">{proximityResult.reconciliationNote}</p>
+            <div className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-950/20 px-2 py-1 rounded inline-block border border-emerald-500/10">
+              Status Flag: {proximityResult.coherenceStatus}
+            </div>
+          </div>
+        )}
+      </section>
+
+    </div>
+  );
+};
+
+export default function App() {
+  return <PlatformPage />;
+}
