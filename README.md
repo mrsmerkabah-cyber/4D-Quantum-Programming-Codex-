@@ -1,10 +1,22 @@
-Open source. Metatron Hypercube is free software, released under the MIT licence — free for anyone to use, study, modify and share, with no charge and no restrictions beyond attribution. See src/LICENSE.md. Both the codex and this implementation are meant to stay open.
-Metatron Hypercube
-MIT © 2026 Lucifer B. Mephistopheles
-lead creative designer
+Metatron Hypercube — Credits
+
+- Lead Creative Designer: Lucifer B. Mephistopheles
+- Initial codex compile: Gemini
+- Technical support: Nicholas Irizarry
+
+MIT License
+
+Copyright © 2026 
 Lucifer B. Mephistopheles
-initial codex compile
-Gemini
-technical support
-Nicholas Irizarry
-codex verified 36/36 states · reference payload QUANTUM — 7/7 rows reproduced · alphabet 36 states
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NON INFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Metatron Hypercube is free software: free for anyone to use, study, modify and share, with no charge and no restrictions beyond attribution. Both the codex and this implementation are meant to stay open.
